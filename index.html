@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahil Rallisi — Offline Yarış Oyunu</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-card hud-pos-card">
+          <div class="hud-label">SIRA</div>
+          <div id="hud-position" class="hud-value">1. <span class="hud-sub">/ 2</span></div>
+        </div>
+
+        <div class="hud-card hud-progress-card">
+          <div class="progress-header">
+            <span>🏁 Start</span>
+            <span id="hud-progress-pct">0%</span>
+            <span>🏖️ Sahil</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+            <div id="progress-ai-dot" class="progress-dot ai-dot" title="Yapay Zekâ"></div>
+            <div id="progress-player-dot" class="progress-dot player-dot" title="Sen"></div>
+          </div>
+        </div>
+
+        <div class="hud-card hud-time-card">
+          <div class="hud-label">SÜRE</div>
+          <div id="hud-timer" class="hud-value">00:00.00</div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Sesi Aç/Kapat">🔊</button>
+          <button id="btn-restart-hud" class="icon-btn" title="Yeniden Başlat (R)">🔄</button>
+          <button id="btn-pause" class="icon-btn" title="Duraklat (P)">⏸️</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-bottom-left">
+          <div id="surface-badge" class="surface-badge surface-dirt">
+            <span class="surface-dot"></span>
+            <span id="surface-name">TOPRAK YOL</span>
+          </div>
+          <canvas id="minimap-canvas" width="150" height="150"></canvas>
+        </div>
+
+        <div class="hud-bottom-right">
+          <div class="speedo-card">
+            <div id="hud-speed" class="speedo-value">0</div>
+            <div class="speedo-unit">km/s</div>
+            <div class="rpm-bar-bg">
+              <div id="hud-rpm-fill" class="rpm-bar-fill"></div>
+            </div>
+          </div>
+          <div class="controls-hint">
+            <span>WASD / Oklar: Sür</span> • <span>Boşluk: El Freni</span> • <span>R: Yenile</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (shown only on touch devices) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="touch-left">
+          <button id="touch-left-btn" class="touch-btn">◀</button>
+          <button id="touch-right-btn" class="touch-btn">▶</button>
+        </div>
+        <div class="touch-right">
+          <button id="touch-brake-btn" class="touch-btn touch-brake">FREN</button>
+          <button id="touch-gas-btn" class="touch-btn touch-gas">GAZ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="overlay hidden">
+      <div id="countdown-text" class="countdown-text">3</div>
+    </div>
+
+    <!-- Main Menu / Car Selection -->
+    <div id="menu-screen" class="overlay menu-overlay">
+      <div class="menu-panel">
+        <div class="menu-header">
+          <div class="offline-pill">⚡ %100 OFFLINE • YAPAY ZEKÂYA KARŞI</div>
+          <h1>SAHİL RALLİSİ</h1>
+          <p class="subtitle">Toprak, beton ve asfalt yollardan geç; ağaçların arasından sahile ilk ulaşan ol!</p>
+        </div>
+
+        <div class="player-name-row">
+          <label for="player-name-input">Yarışçı Adın:</label>
+          <input id="player-name-input" type="text" maxlength="16" placeholder="Sürücü" value="Sürücü" />
+        </div>
+
+        <div class="car-select-grid">
+          <!-- Red Car Card -->
+          <div class="car-card selected" data-car="red" id="card-red">
+            <div class="car-badge red-badge">MODERN SÜPER SPOR</div>
+            <div class="car-preview-wrap">
+              <canvas id="preview-red" width="220" height="120"></canvas>
+            </div>
+            <h2>Kırmızı Şimşek</h2>
+            <p class="car-desc">Aerodinamik gövde, karbon rüzgarlık, keskin LED farlar ve agresif yarış şeritleri.</p>
+            <div class="specs-list">
+              <div class="spec-row"><span>Maks. Hız</span><div class="spec-bar"><div style="width:92%"></div></div><span>240 km/s</span></div>
+              <div class="spec-row"><span>İvmelenme</span><div class="spec-bar"><div style="width:90%"></div></div><span>9.0</span></div>
+              <div class="spec-row"><span>Yol Tutuş</span><div class="spec-bar"><div style="width:88%"></div></div><span>8.8</span></div>
+            </div>
+            <div class="select-indicator">SEÇİLDİ ✓</div>
+          </div>
+
+          <!-- Blue Car Card -->
+          <div class="car-card" data-car="blue" id="card-blue">
+            <div class="car-badge blue-badge">1972 NOSTALJİK KLASİK</div>
+            <div class="car-preview-wrap">
+              <canvas id="preview-blue" width="220" height="120"></canvas>
+            </div>
+            <h2>Mavi Efsane</h2>
+            <p class="car-desc">Yuvarlak halojen farlar, krom tamponlar, klasik yarış çizgisi ve nostaljik ruh.</p>
+            <div class="specs-list">
+              <div class="spec-row"><span>Maks. Hız</span><div class="spec-bar"><div style="width:92%"></div></div><span>240 km/s</span></div>
+              <div class="spec-row"><span>İvmelenme</span><div class="spec-bar"><div style="width:90%"></div></div><span>9.0</span></div>
+              <div class="spec-row"><span>Yol Tutuş</span><div class="spec-bar"><div style="width:88%"></div></div><span>8.8</span></div>
+            </div>
+            <div class="select-indicator">SEÇ</div>
+          </div>
+        </div>
+
+        <div class="equal-note">
+          ⚖️ İki araba teknik olarak <strong>birebir aynı</strong> performansa sahiptir. Seçmediğin arabayı <strong>Yapay Zekâ</strong> kullanır!
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-start" class="btn-primary">🏁 YARIŞA BAŞLA</button>
+          <button id="btn-open-scoreboard" class="btn-secondary">🏆 SKOR TABLOSU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="modal-card">
+        <h2>OYUN DURAKLATILDI</h2>
+        <p>Sahile giden yarışa devam etmeye hazır mısın?</p>
+        <div class="modal-buttons">
+          <button id="btn-resume" class="btn-primary">▶ DEVAM ET</button>
+          <button id="btn-pause-restart" class="btn-secondary">🔄 YENİDEN BAŞLAT</button>
+          <button id="btn-pause-menu" class="btn-secondary">🏠 ANA MENÜ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish / Result Modal -->
+    <div id="finish-screen" class="overlay hidden">
+      <div class="modal-card finish-card">
+        <div id="finish-banner" class="finish-banner">🏆 SAHİLE İLK SEN ULAŞTIN!</div>
+        <div class="finish-stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">SENİN SÜREN</div>
+            <div id="res-player-time" class="stat-val">00:42.15</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">YAPAY ZEKÂ</div>
+            <div id="res-ai-time" class="stat-val">00:43.02</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">FARK</div>
+            <div id="res-gap" class="stat-val">-0.87 sn</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">EN YÜKSEK HIZ</div>
+            <div id="res-top-speed" class="stat-val">238 km/s</div>
+          </div>
+        </div>
+
+        <div class="scoreboard-section">
+          <div class="scoreboard-header">
+            <h3>🏆 SKOR TABLOSU (En İyi Dereceler)</h3>
+            <button id="btn-clear-scores-finish" class="btn-text-danger">Sıfırla</button>
+          </div>
+          <div id="finish-scoreboard-list" class="scoreboard-list"></div>
+        </div>
+
+        <div class="modal-buttons">
+          <button id="btn-play-again" class="btn-primary">🔄 TEKRAR YARIŞ</button>
+          <button id="btn-finish-menu" class="btn-secondary">🚗 ARABA DEĞİŞTİR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Standalone Scoreboard Modal (from Main Menu) -->
+    <div id="scoreboard-screen" class="overlay hidden">
+      <div class="modal-card finish-card">
+        <div class="scoreboard-header">
+          <h2>🏆 SKOR TABLOSU</h2>
+          <button id="btn-clear-scores-menu" class="btn-text-danger">Tümünü Temizle</button>
+        </div>
+        <p class="subtitle-sm">Tüm skorlar tarayıcında çevrimdışı (offline) olarak saklanır.</p>
+        <div id="menu-scoreboard-list" class="scoreboard-list"></div>
+        <div class="modal-buttons">
+          <button id="btn-close-scoreboard" class="btn-primary">GERİ DÖN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="track.js"></script>
+  <script src="cars.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
